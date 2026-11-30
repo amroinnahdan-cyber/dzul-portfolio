@@ -31,6 +31,20 @@ const DETAILS = {
       'Landing page untuk BuildLight Lighting Studio, perusahaan kontraktor pencahayaan — wireframe di Figma, lalu dibangun dengan React + Tailwind.',
       'Fitur andalan: galeri proyek dengan filter kategori dan halaman studi kasus yang bersih — pengunjung bisa menyaring karya sesuai minat.',
     ],
+    caseStudy: {
+      problem:
+        'BuildLight butuh website yang nggak sekadar "jualan jasa", tapi bikin calon klien langsung kebayang suasana ruangannya — apalagi produk andalannya lighting, yang susah dijelasin cuma pakai teks.',
+      process:
+        'Saya bangun sebagai situs multi-halaman: beranda buat kesan pertama, halaman layanan buat detail + harga per m², portofolio buat bukti visual, dan halaman lighting khusus buat edukasi suhu warna cahaya. Semua pakai React Router biar navigasinya kerasa seperti satu aplikasi.',
+      result:
+        'Hasilnya situs kontraktor premium 7 halaman dengan 6 layanan, galeri proyek, testimoni klien, sampai CTA konsultasi gratis di setiap halaman — pengunjung tinggal klik WhatsApp tanpa nyasar.',
+      metrics: [
+        { value: '7', label: 'Halaman / route' },
+        { value: '6', label: 'Layanan ditampilkan' },
+        { value: '3', label: 'Proyek unggulan di beranda' },
+        { value: '24/7', label: 'CTA konsultasi aktif' },
+      ],
+    },
   },
   'OMEN Crypto Monitor': {
     role: 'Full Development',
@@ -76,6 +90,20 @@ const DETAILS = {
       'Saya bantu bikin halaman-halaman frontend-nya: beranda yang jelasin konsep OJT, katalog training per posisi karir, sampai alur daftarnya. Tantangannya ngebikin topik yang teknis banget (engineering oil & gas) jadi kerasa ringan dan gampang dipahami siapa aja.',
       'Yang paling seru: nerjemahin jargon industri jadi bahasa yang santai. Jadi anak yang baru lulus kuliah pun ngerti kenapa OJT ini ngebantu banget buat siap kerja — bukan sekadar teori, tapi latihan ngerjain real project bareng mentor.',
     ],
+    caseStudy: {
+      problem:
+        'Banyak anak teknik gagal interview bukan karena kurang pintar, tapi karena skill yang dicari industri nggak pernah diajarin di kampus. Materi OJT-nya sendiri teknis banget (oil & gas), jadi kalau disajiin mentah-mentah bakal bikin orang minder duluan.',
+      process:
+        'Saya bedah dulu alur aslinya: pengunjung milih posisi karir → lihat OJT yang dibutuhkan → daftar. Terus saya terjemahin jargon engineering jadi bahasa santai di beranda, katalog, dan halaman detail — tetap akurat, tapi nggak nakutin.',
+      result:
+        'Frontend-nya jadi jembatan antara kampus dan industri: katalog posisi karir engineering, halaman OJT per posisi, sampai CTA daftar yang jelas. Di platform Terapan.id sendiri sudah ada 845 peserta dari 13 perusahaan dan 19 kampus — konten teknisnya tetap utuh, tapi cara bacanya ringan.',
+      metrics: [
+        { value: '7', label: 'Posisi karir di katalog' },
+        { value: '845', label: 'Peserta di platform' },
+        { value: '13', label: 'Perusahaan mitra' },
+        { value: '19', label: 'Kampus' },
+      ],
+    },
   },
 };
 
@@ -158,6 +186,35 @@ export default function ProjectModal({ project, index, total = 0, onClose }) {
               <p key={i}>{p}</p>
             ))}
           </div>
+
+          {/* case study singkat */}
+          {d.caseStudy && (
+            <div className="mt-10">
+              <p className="tech-label">Case study singkat</p>
+              <div className="mt-5 space-y-6">
+                {[
+                  ['MASALAH', d.caseStudy.problem],
+                  ['PROSES', d.caseStudy.process],
+                  ['HASIL', d.caseStudy.result],
+                ].map(([k, v]) => (
+                  <div key={k}>
+                    <p className="tech-label text-[9px]!">{k}</p>
+                    <p className="mt-1.5 text-[15px] leading-relaxed text-ink2">{v}</p>
+                  </div>
+                ))}
+              </div>
+
+              {/* angka hasil */}
+              <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {d.caseStudy.metrics.map((m) => (
+                  <div key={m.label} className="rounded-2xl border border-line bg-white px-4 py-4 text-center">
+                    <p className="font-display text-2xl font-semibold text-accent sm:text-3xl">{m.value}</p>
+                    <p className="mt-1 text-[11px] leading-snug text-ink3">{m.label}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* CTA */}
           <div className="mt-9 flex flex-wrap gap-3">
