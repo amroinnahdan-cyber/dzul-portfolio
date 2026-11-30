@@ -1,11 +1,15 @@
 # Portofolio Dzul Amroin Nahdan ✦
 
-Portofolio full-stack dalam **satu proyek**:
+Portofolio full-stack dalam **satu repo**:
 
-| Bagian   | Teknologi                              | Folder    |
-| -------- | -------------------------------------- | --------- |
-| Frontend | React 18 + Vite + Tailwind CSS v4      | `client/` |
-| Backend  | Node.js + Express + SQLite (better-sqlite3) | `server/` |
+| Bagian   | Teknologi                                             | Tuan rumah       |
+| -------- | ----------------------------------------------------- | ---------------- |
+| Frontend | React 18 + Vite + Tailwind CSS v4                     | Vercel           |
+| Backend  | Node.js + Express (serverless function)               | Vercel           |
+| Database | Turso (libSQL, kompatibel SQLite) via `@libsql/client` | Turso (Singapore) |
+
+Live: [dzul-portfolio-nine.vercel.app](https://dzul-portfolio-nine.vercel.app) ·
+API: [server-livid-nu.vercel.app](https://server-livid-nu.vercel.app)
 
 Desain: **editorial ala situs award** (terinspirasi Sutéra × Dennis Snellenberg × Cuberto) —
 warm off-white, tipografi raksasa (Instrument Sans + serif Bitter + label Bruno Ace SC),
@@ -18,7 +22,7 @@ footer gelap dengan jam Jakarta live.
 
 > ⚠️ Ini aplikasi React — **tidak ada file `index.html` yang bisa dibuka langsung**.
 
-1. **Di workspace ini:** minta assistant menjalankan server → buka preview **"API + Website Portofolio"** (port 3001)
+1. **Versi live:** buka [dzul-portfolio-nine.vercel.app](https://dzul-portfolio-nine.vercel.app)
 2. **Di komputermu:** jalankan perintah di bawah → buka `http://localhost:5173`
 
 ## 🚀 Menjalankan di Komputer
@@ -30,39 +34,44 @@ npm run setup   # install root + client + server
 npm run dev     # backend + frontend bersamaan
 ```
 
-| URL                           | Apa                                    |
-| ----------------------------- | -------------------------------------- |
-| `http://localhost:5173`       | Website portofolio (frontend dev)      |
-| `http://localhost:3001`       | API backend                            |
-| `http://localhost:5173/admin` | Admin dashboard (password: `admin123`) |
+| URL                           | Apa                                          |
+| ----------------------------- | -------------------------------------------- |
+| `http://localhost:5173`       | Website portofolio (frontend dev)            |
+| `http://localhost:3001`       | API backend                                  |
+| `http://localhost:5173/admin` | Admin dashboard (password dari env, default lokal `admin123`) |
 
-### Build production
-
-```bash
-npm run build   # build frontend ke client/dist
-npm start       # 1 server: API + frontend di port 3001
-```
+Tanpa `TURSO_DATABASE_URL`, backend lokal memakai file `server/data/portfolio.db`
+(selalu diabaikan git) — cukup untuk development.
 
 ## ✨ Fitur
 
 - **Halaman portofolio** — hero tipografi raksasa + mask reveal, preloader persen, marquee serif, manifesto word-reveal, fokus editorial bernomor, daftar proyek dengan preview gambar mengikuti kursor, tentang sticky, motto, kontak, footer gelap + jam WIB
 - **Proyek dari database** via `GET /api/projects` (backend mati → data cadangan otomatis)
-- **Form kontak nyata** — validasi server, simpan SQLite, rate limit 5 pesan/jam/IP, error per-field
+- **Form kontak nyata** — validasi server, simpan ke Turso, rate limit 5 pesan/jam/IP, error per-field
 - **Admin dashboard** `/admin` — baca/tandai/hapus pesan, tambah/edit/hapus proyek + link repo & demo
-- **Font self-hosted** (Instrument Sans + Bitter + Bruno Ace SC di `client/public/fonts/`) — nol Google Fonts
+- **Font self-hosted** (di `client/public/fonts/`) — nol Google Fonts
 - **Favicon + Open Graph** (`og-image.jpg`) — rapi saat link dibagikan
 
 ## 🔐 Konfigurasi (wajib sebelum produksi!)
 
-Buat file `server/.env`:
+Di **Vercel** (project `dzul-portfolio-api` / folder `server`):
+
+| Variable            | Isi                                                                 |
+| ------------------- | ------------------------------------------------------------------- |
+| `TURSO_DATABASE_URL` | `libsql://…` — dari dashboard [turso.tech](https://turso.tech)      |
+| `TURSO_AUTH_TOKEN`   | Token database (Read & Write) — **jangan dibagikan**                |
+| `ADMIN_PASSWORD`     | Password admin kuat (bukan default `admin123`)                      |
+| `SECRET`             | String acak panjang untuk tanda tangan token admin                  |
+| `CORS_ORIGIN`        | `https://dzul-portfolio-nine.vercel.app`                            |
+
+Untuk dev lokal, salin `server/.env.example` menjadi `server/.env`:
 
 ```env
 PORT=3001
 ADMIN_PASSWORD=password-rahasia-kamu
 SECRET=string-acak-panjang-untuk-token
+CORS_ORIGIN=https://dzul-portfolio-nine.vercel.app
 ```
-
-Jalankan dengan env: `cd server && node --env-file=.env index.js`
 
 ## 📡 API
 
@@ -78,38 +87,48 @@ Jalankan dengan env: `cd server && node --env-file=.env index.js`
 | PUT    | `/api/admin/projects/:id`      | Admin  | Edit proyek   |
 | DELETE | `/api/admin/projects/:id`      | Admin  | Hapus proyek  |
 
-## 🌍 Deploy ke GitHub + Vercel (+ Render untuk backend)
+## 🌍 Deploy: GitHub + Vercel + Turso (tanpa kartu kredit, tanpa Render)
 
-### 1️⃣ Push ke GitHub
+> Arsitektur saat ini: frontend **dan** backend sama-sama di Vercel, database di Turso.
+> (Render tidak dipakai — minta kartu untuk proses pembuatan service di akun ini.)
 
-**Opsi A — pakai git di komputer** (repo ini sudah berisi commit pertama):
+### 1️⃣ Database di Turso
+
+1. [turso.tech](https://turso.tech) → sign up dengan GitHub (gratis, tanpa kartu)
+2. **New Database** → nama `dzul-portfolio`, region **Singapore** → Create
+3. Salin **Database URL** + buat **Token** (Read & Write)
+
+### 2️⃣ Backend ke Vercel (`server/`)
+
+Folder `server/` sudah disiapkan sebagai serverless function (`api/index.js`
++ `vercel.json` rewrite `/api/*` → fungsi):
 
 ```bash
-# buat repo kosong "dzul-portfolio" di github.com/new (TANPA README), lalu:
-git remote add origin https://github.com/USERNAME/dzul-portfolio.git
-git push -u origin main
+cd server
+vercel deploy --prod --yes        # biarkan CLI membuat/menaut project
+vercel env add TURSO_DATABASE_URL production --value "libsql://…"
+vercel env add TURSO_AUTH_TOKEN  production --value "eyJ…"
+vercel env add ADMIN_PASSWORD    production --value "password-kuat"
+vercel env add SECRET            production --value "string-acak-panjang"
+vercel env add CORS_ORIGIN       production --value "https://dzul-portfolio-nine.vercel.app"
+vercel deploy --prod --yes        # env berubah → deploy ulang
 ```
 
-**Opsi B — tanpa git:** ekstrak `dzul-portfolio.zip` → buka [github.com/new](https://github.com/new)
-→ beri nama repo → **drag & drop** seluruh isi folder → Commit.
+_URL API yang jadi, mis. `https://server-livid-nu.vercel.app` (alias production)._
 
-### 2️⃣ Backend ke Render (agar form kontak & admin hidup online)
+### 3️⃣ Frontend ke Vercel (`client/`)
 
-1. [render.com](https://render.com) → **New + → Blueprint** → pilih repo GitHub ini
-   (file `render.yaml` sudah menyiapkan semuanya)
-2. Isi `ADMIN_PASSWORD` → **Create**
-3. Salin URL yang jadi, mis. `https://dzul-portfolio-api.onrender.com`
+```bash
+cd client
+vercel env add VITE_API_URL production --value "https://<URL-API-dari-langkah-2>"
+vercel deploy --prod --yes
+```
 
-### 3️⃣ Frontend ke Vercel
+*(Dikosongkan = frontend jalan tapi form kontak/admin offline, proyek pakai data cadangan.)*
 
-1. [vercel.com/new](https://vercel.com/new) → **Import** repo GitHub yang sama
-2. **Root Directory:** `client` (framework Vite terdeteksi otomatis)
-3. **Environment Variables:** `VITE_API_URL` = URL Render dari langkah 2
-   *(dikosongkan = frontend jalan tapi form kontak/admin offline, proyek pakai data cadangan)*
-4. **Deploy** → selesai! 🎉
-
-> ⚠️ Catatan: SQLite berbasis file — di free tier Render disknya ephemeral (data reset saat
-> redeploy). Untuk data permanen, migrasi ke Postgres (Neon/Supabase free tier).
+> ⚠️ Password admin di production **bukan** `admin123` — ganti lewat
+> `ADMIN_PASSWORD` di atas. Token Turso & password sudah pernah tertempel di chat:
+> putar (revoke + buat baru) lewat dashboard Turso & Vercel bila ragu.
 
 ---
 
