@@ -27,7 +27,7 @@ import {
   getProjects, getProject, createProject, updateProject, deleteProject,
   addMessage, getMessages, markMessageRead, deleteMessage, unreadCount,
 } from './db.js';
-import { sendContactNotification } from './notify.js';
+import { sendContactNotification, sendContactAutoReply } from './notify.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -150,8 +150,10 @@ app.post('/api/contact', contactRateLimit, async (req, res) => {
       message: message.trim(),
     });
     console.log(`[contact] Pesan baru #${saved.id} dari ${saved.name} <${saved.email}>`);
-    // Notifikasi email ke pemilik — gagal kirim tidak menggagalkan pesan.
+    // Notifikasi email ke pemilik + auto-reply ke pengunjung —
+    // gagal kirim tidak menggagalkan pesan.
     await sendContactNotification(saved);
+    await sendContactAutoReply(saved);
     res.status(201).json({ ok: true, message: 'Pesan terkirim! Terima kasih.' });
   } catch (err) {
     fail(res, err);

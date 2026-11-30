@@ -65,11 +65,11 @@ const seedProjects = [
     tags: ['Branding', 'Company Profile', 'Visual Design', 'Frontend'],
   },
   {
-    title: 'BuildLight Studio',
-    category: 'Website Concept',
+    title: 'BuildLight Lighting Studio',
+    category: 'Website Company Profile',
     year: '2026',
     description:
-      'Konsep website untuk lighting studio dengan pendekatan visual premium dan elegan. Dibangun menggunakan React, Vite, Tailwind CSS, React Router, dan Framer Motion dengan fokus pada responsive design, user experience, animasi, dan visual storytelling.',
+      'Website company profile untuk studio kontraktor lighting — 7 route halaman, 6 layanan, harga per m², dan testimoni klien. Dibangun menggunakan React, Vite, Tailwind CSS, React Router, dan Framer Motion dengan fokus pada responsive design, UX, animasi, dan visual storytelling.',
     tags: ['React', 'Vite', 'Tailwind CSS', 'Framer Motion'],
   },
   {

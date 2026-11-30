@@ -9,6 +9,9 @@
  *
  * Kalau env belum diisi, notifikasi dilewati diam-diam (pesan tetap tersimpan
  * di database) — jadi aman di-deploy sebelum kunci disiapkan.
+ *
+ * Auto-reply ke pengunjung (sendContactAutoReply) memakai env yang sama,
+ * tanpa env tambahan.
  */
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
@@ -19,6 +22,36 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   }[c]));
+}
+
+async function sendEmail({ to, replyTo, subject, html }) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        Authorization: `Bearer ${RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: `Portofolio Dzul <${NOTIFY_FROM_EMAIL}>`,
+        to: [to],
+        ...(replyTo ? { reply_to: replyTo } : {}),
+        subject,
+        html,
+      }),
+    });
+    if (!res.ok) {
+      const detail = await res.text().catch(() => '');
+      console.error(`[notify] Resend menolak kirim ke ${to} (${res.status}): ${detail.slice(0, 200)}`);
+      return { ok: false, status: res.status };
+    }
+    return { ok: true };
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export async function sendContactNotification({ id, name, email, message }) {
@@ -41,34 +74,46 @@ export async function sendContactNotification({ id, name, email, message }) {
     </div>`;
 
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      signal: controller.signal,
-      headers: {
-        Authorization: `Bearer ${RESEND_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: `Portofolio Dzul <${NOTIFY_FROM_EMAIL}>`,
-        to: [NOTIFY_TO_EMAIL],
-        reply_to: email,
-        subject,
-        html,
-      }),
-    });
-    clearTimeout(timeout);
-    if (!res.ok) {
-      const detail = await res.text().catch(() => '');
-      console.error(`[notify] Resend menolak kirim (${res.status}): ${detail.slice(0, 200)}`);
-      return { ok: false, status: res.status };
-    }
-    console.log(`[notify] Email notifikasi pesan #${id} terkirim ke ${NOTIFY_TO_EMAIL}`);
-    return { ok: true };
+    const result = await sendEmail({ to: NOTIFY_TO_EMAIL, replyTo: email, subject, html });
+    if (result.ok) console.log(`[notify] Email notifikasi pesan #${id} terkirim ke ${NOTIFY_TO_EMAIL}`);
+    return result;
   } catch (err) {
     // Gagal kirim notifikasi tidak boleh menggagalkan penyimpanan pesan.
     console.error('[notify] Gagal kirim email notifikasi:', err.message);
+    return { ok: false, error: err.message };
+  }
+}
+
+/**
+ * Auto-reply otomatis ke pengunjung yang baru saja mengirim pesan:
+ * "pesanmu sudah masuk, saya balas maksimal 1x24 jam".
+ * Balasan dari email ini otomatis masuk ke NOTIFY_TO_EMAIL.
+ */
+export async function sendContactAutoReply({ id, name, email }) {
+  if (!RESEND_API_KEY) {
+    console.log('[notify] RESEND_API_KEY belum diset — auto-reply dilewati.');
+    return { skipped: true };
+  }
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { ok: false, error: 'Email pengunjung tidak valid.' };
+  }
+
+  const subject = 'Terima kasih sudah menghubungi saya 🙏 — Portofolio Dzul';
+  const html = `
+    <div style="font-family:system-ui,sans-serif;max-width:560px;margin:0 auto">
+      <h2 style="margin:0 0 8px">Halo, ${escapeHtml(name)}! 👋</h2>
+      <p style="color:#444;line-height:1.6">Terima kasih sudah mampir dan mengisi form kontak di portofolio saya. Pesan kamu (referensi #${id}) <b>sudah masuk</b> dan sedang saya baca.</p>
+      <p style="color:#444;line-height:1.6">Saya akan membalas ke email ini <b>maksimal 1×24 jam</b>. Kalau pesannya mendesak, kamu bisa langsung balas email ini — balasannya masuk ke inbox saya.</p>
+      <p style="color:#888;font-size:13px;margin-top:24px">Email otomatis dari Portofolio Dzul Amroin Nahdan — mohon jangan dibalas ke alamat pengirim sistem ini.</p>
+    </div>`;
+
+  try {
+    const result = await sendEmail({ to: email, replyTo: NOTIFY_TO_EMAIL || undefined, subject, html });
+    if (result.ok) console.log(`[notify] Auto-reply pesan #${id} terkirim ke ${email}`);
+    return result;
+  } catch (err) {
+    // Gagal auto-reply tidak boleh menggagalkan penyimpanan pesan.
+    console.error('[notify] Gagal kirim auto-reply:', err.message);
     return { ok: false, error: err.message };
   }
 }
