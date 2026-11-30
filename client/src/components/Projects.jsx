@@ -150,7 +150,7 @@ export default function Projects() {
       </div>
 
       {open !== null && projects[open] && (
-        <ProjectModal project={projects[open]} index={open} onClose={() => setOpen(null)} />
+        <ProjectModal project={projects[open]} index={open} total={projects.length} onClose={() => setOpen(null)} />
       )}
     </section>
   );

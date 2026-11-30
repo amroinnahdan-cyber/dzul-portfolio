@@ -23,6 +23,15 @@ const DETAILS = {
       'Fitur andalan: galeri proyek dengan filter kategori dan halaman studi kasus yang bersih — pengunjung bisa menyaring karya sesuai minat.',
     ],
   },
+  'BuildLight Lighting Studio': {
+    role: 'UI/UX + Frontend',
+    year: '2025',
+    stack: 'Figma · React · Tailwind CSS',
+    body: [
+      'Landing page untuk BuildLight Lighting Studio, perusahaan kontraktor pencahayaan — wireframe di Figma, lalu dibangun dengan React + Tailwind.',
+      'Fitur andalan: galeri proyek dengan filter kategori dan halaman studi kasus yang bersih — pengunjung bisa menyaring karya sesuai minat.',
+    ],
+  },
   'OMEN Crypto Monitor': {
     role: 'Full Development',
     year: '2025',
@@ -80,7 +89,7 @@ const FALLBACK = {
 /**
  * Modal detail proyek — bottom-sheet di HP, kartu di desktop.
  */
-export default function ProjectModal({ project, index, onClose }) {
+export default function ProjectModal({ project, index, total = 0, onClose }) {
   const d = DETAILS[project.title] || FALLBACK;
 
   useEffect(() => {
@@ -103,7 +112,8 @@ export default function ProjectModal({ project, index, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-label={`Detail ${project.title}`}
-        className="modal-panel relative max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-t-[44px] border border-line bg-paper sm:rounded-[44px]"
+        data-lenis-prevent
+        className="modal-panel relative max-h-[92vh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-t-[44px] border border-line bg-paper sm:rounded-[44px]"
       >
         {/* cover */}
         <div className="relative m-3 overflow-hidden rounded-[32px] bg-paper2 sm:m-4">
@@ -122,7 +132,7 @@ export default function ProjectModal({ project, index, onClose }) {
         </div>
 
         <div className="px-6 pb-10 sm:px-10 sm:pb-12">
-          <p className="tech-label">PROYEK {String(index + 1).padStart(2, '0')} / 06</p>
+          <p className="tech-label">PROYEK {String(index + 1).padStart(2, '0')} / {String(total || index + 1).padStart(2, '0')}</p>
           <h3 className="font-display mt-3 text-3xl font-medium sm:text-5xl">
             {project.title} <span className="text-ink3">— detail.</span>
           </h3>
