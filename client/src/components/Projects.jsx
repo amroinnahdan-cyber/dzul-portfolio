@@ -9,7 +9,7 @@ import Pin from './Pin.jsx';
 const GITHUB_URL = 'https://github.com/amroinnahdan-cyber';
 
 const COVERS = {
-  'Studio Elevate': '/projects/studio-elevate.png',
+  'Studio Elevate': '/projects/studio-elevate.jpg',
   'BuildLight Studio': '/projects/buildlight.png',
   'BuildLight Lighting Studio': '/projects/buildlight.png',
   'OMEN Crypto Monitor': '/projects/omen-crypto.png',
@@ -87,7 +87,7 @@ export default function Projects() {
                   <Pin className="absolute -top-3 left-1/2 z-10 w-7 -translate-x-1/2" />
                   <div className="relative overflow-hidden rounded-[20px] bg-paper2">
                     <img
-                      src={COVERS[p.title] || '/projects/studio-elevate.png'}
+                      src={COVERS[p.title] || '/projects/studio-elevate.jpg'}
                       alt={p.title}
                       loading="lazy"
                       className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-[1.04]"

@@ -59,6 +59,15 @@ const DETAILS = {
       'Belajar menyerang (di lingkungan legal) supaya tahu cara bertahan — mindset yang saya bawa ke setiap web yang saya bangun.',
     ],
   },
+  'Terapan.id': {
+    role: 'Frontend Development',
+    year: '2026',
+    stack: 'React · JavaScript · Web App',
+    body: [
+      'Saya bantu bikin halaman-halaman frontend-nya: beranda yang jelasin konsep OJT, katalog training per posisi karir, sampai alur daftarnya. Tantangannya ngebikin topik yang teknis banget (engineering oil & gas) jadi kerasa ringan dan gampang dipahami siapa aja.',
+      'Yang paling seru: nerjemahin jargon industri jadi bahasa yang santai. Jadi anak yang baru lulus kuliah pun ngerti kenapa OJT ini ngebantu banget buat siap kerja — bukan sekadar teori, tapi latihan ngerjain real project bareng mentor.',
+    ],
+  },
 };
 
 const FALLBACK = {
@@ -99,7 +108,7 @@ export default function ProjectModal({ project, index, onClose }) {
         {/* cover */}
         <div className="relative m-3 overflow-hidden rounded-[32px] bg-paper2 sm:m-4">
           <img
-            src={COVERS_SAFE[project.title] || '/projects/studio-elevate.png'}
+            src={COVERS_SAFE[project.title] || '/projects/studio-elevate.jpg'}
             alt={project.title}
             className="aspect-[16/9] w-full object-cover"
           />
@@ -169,7 +178,7 @@ export default function ProjectModal({ project, index, onClose }) {
 
 /* cover map — sama dengan Projects.jsx */
 const COVERS_SAFE = {
-  'Studio Elevate': '/projects/studio-elevate.png',
+  'Studio Elevate': '/projects/studio-elevate.jpg',
   'BuildLight Studio': '/projects/buildlight.png',
   'BuildLight Lighting Studio': '/projects/buildlight.png',
   'OMEN Crypto Monitor': '/projects/omen-crypto.png',

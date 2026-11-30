@@ -2,6 +2,7 @@ import { wibGreeting } from '../utils.js';
 import { useEffect, useState } from 'react';
 import { scrollToHash } from '../utils.js';
 import Pin from './Pin.jsx';
+import LogoElevate from './LogoElevate.jsx';
 import { Squiggle } from './Doodles.jsx';
 
 /* ═══════════════════════════════════════════════════════
@@ -45,7 +46,9 @@ function CardProject() {
     <div className="absolute left-0 top-6 w-56 -rotate-[4deg] rounded-3xl border border-line bg-white p-3.5 shadow-[0_20px_60px_rgba(11,18,32,.1)] animate-float sm:w-64">
       <Pin className="absolute -top-4 left-1/2 z-10 w-8 -translate-x-1/2" />
       <div className="flex items-center gap-3">
-        <img src="/projects/studio-elevate.png" alt="" className="h-12 w-12 rounded-2xl object-cover" />
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-ink text-paper">
+          <LogoElevate className="h-7 w-auto" />
+        </span>
         <div>
           <p className="text-[13px] font-semibold">Studio Elevate</p>
           <p className="text-xs text-ink3">Landing page · 2025</p>
