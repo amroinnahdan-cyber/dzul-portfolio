@@ -171,8 +171,13 @@ export default function ProjectModal({ project, index, onClose }) {
 const COVERS_SAFE = {
   'Studio Elevate': '/projects/studio-elevate.png',
   'BuildLight Studio': '/projects/buildlight.png',
+  'BuildLight Lighting Studio': '/projects/buildlight.png',
   'OMEN Crypto Monitor': '/projects/omen-crypto.png',
   "God's Eye View": '/projects/gods-eye.png',
   'MARK-XLVI / JARVIS': '/projects/jarvis.png',
   'AI & Cybersecurity': '/projects/cyber.png',
+  Awanin: '/projects/awnin.jpg',
+  'Kopi Sore': '/projects/kopi-sore.jpg',
+  'Fasih AI': '/projects/fasih-ai.jpg',
+  'Terapan.id': '/projects/terapan.jpg',
 };

@@ -11,10 +11,15 @@ const GITHUB_URL = 'https://github.com/amroinnahdan-cyber';
 const COVERS = {
   'Studio Elevate': '/projects/studio-elevate.png',
   'BuildLight Studio': '/projects/buildlight.png',
+  'BuildLight Lighting Studio': '/projects/buildlight.png',
   'OMEN Crypto Monitor': '/projects/omen-crypto.png',
   "God's Eye View": '/projects/gods-eye.png',
   'MARK-XLVI / JARVIS': '/projects/jarvis.png',
   'AI & Cybersecurity': '/projects/cyber.png',
+  Awanin: '/projects/awnin.jpg',
+  'Kopi Sore': '/projects/kopi-sore.jpg',
+  'Fasih AI': '/projects/fasih-ai.jpg',
+  'Terapan.id': '/projects/terapan.jpg',
 };
 
 /**
@@ -52,7 +57,7 @@ export default function Projects() {
       <div className="mx-auto max-w-5xl">
         <Reveal>
           <div className="text-center">
-            <p className="tech-label">PROYEK TERPILIH (06)</p>
+            <p className="tech-label">PROYEK TERPILIH ({String(projects.length || fallbackProjects.length).padStart(2, '0')})</p>
             <h2 className="font-display mt-4 text-4xl font-medium tracking-[-.01em] sm:text-5xl">
               Proyek &amp; <span className="font-script text-[1.12em] text-accent">eksperimen.</span>
             </h2>
