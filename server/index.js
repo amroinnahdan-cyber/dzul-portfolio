@@ -14,7 +14,8 @@
  *   PUT    /api/admin/projects/:id
  *   DELETE /api/admin/projects/:id
  *
- * Production: server juga menyajikan hasil build frontend dari ../client/dist
+ * Lokal: node index.js (port 3001, sajikan client/dist bila ada).
+ * Vercel: di-import oleh api/index.js sebagai serverless function.
  */
 import express from 'express';
 import cors from 'cors';
@@ -99,19 +100,32 @@ function contactRateLimit(req, res, next) {
   next();
 }
 
+function fail(res, err) {
+  console.error('[error]', err);
+  res.status(500).json({ ok: false, error: 'Terjadi kesalahan di server.' });
+}
+
 // ============ ROUTES: PROJECTS (PUBLIC) ============
-app.get('/api/projects', (req, res) => {
-  res.json({ ok: true, data: getProjects() });
+app.get('/api/projects', async (req, res) => {
+  try {
+    res.json({ ok: true, data: await getProjects() });
+  } catch (err) {
+    fail(res, err);
+  }
 });
 
-app.get('/api/projects/:id', (req, res) => {
-  const project = getProject(req.params.id);
-  if (!project) return res.status(404).json({ ok: false, error: 'Proyek tidak ditemukan' });
-  res.json({ ok: true, data: project });
+app.get('/api/projects/:id', async (req, res) => {
+  try {
+    const project = await getProject(req.params.id);
+    if (!project) return res.status(404).json({ ok: false, error: 'Proyek tidak ditemukan' });
+    res.json({ ok: true, data: project });
+  } catch (err) {
+    fail(res, err);
+  }
 });
 
 // ============ ROUTES: CONTACT (PUBLIC) ============
-app.post('/api/contact', contactRateLimit, (req, res) => {
+app.post('/api/contact', contactRateLimit, async (req, res) => {
   const { name, email, message } = req.body ?? {};
 
   const errors = {};
@@ -128,17 +142,21 @@ app.post('/api/contact', contactRateLimit, (req, res) => {
     return res.status(400).json({ ok: false, errors });
   }
 
-  const saved = addMessage({
-    name: name.trim(),
-    email: String(email).trim().toLowerCase(),
-    message: message.trim(),
-  });
-  console.log(`[contact] Pesan baru #${saved.id} dari ${saved.name} <${saved.email}>`);
-  res.status(201).json({ ok: true, message: 'Pesan terkirim! Terima kasih.' });
+  try {
+    const saved = await addMessage({
+      name: name.trim(),
+      email: String(email).trim().toLowerCase(),
+      message: message.trim(),
+    });
+    console.log(`[contact] Pesan baru #${saved.id} dari ${saved.name} <${saved.email}>`);
+    res.status(201).json({ ok: true, message: 'Pesan terkirim! Terima kasih.' });
+  } catch (err) {
+    fail(res, err);
+  }
 });
 
 // ============ ROUTES: ADMIN ============
-app.post('/api/admin/login', (req, res) => {
+app.post('/api/admin/login', async (req, res) => {
   const { password } = req.body ?? {};
   if (typeof password !== 'string' || password !== ADMIN_PASSWORD) {
     return setTimeout(() => res.status(401).json({ ok: false, error: 'Password salah.' }), 400);
@@ -147,41 +165,65 @@ app.post('/api/admin/login', (req, res) => {
   res.json({ ok: true, token: signToken(expiresAt), expiresAt });
 });
 
-app.get('/api/admin/messages', requireAdmin, (req, res) => {
-  res.json({ ok: true, data: getMessages(), unread: unreadCount() });
+app.get('/api/admin/messages', requireAdmin, async (req, res) => {
+  try {
+    res.json({ ok: true, data: await getMessages(), unread: await unreadCount() });
+  } catch (err) {
+    fail(res, err);
+  }
 });
 
-app.patch('/api/admin/messages/:id/read', requireAdmin, (req, res) => {
-  if (!markMessageRead(req.params.id)) return res.status(404).json({ ok: false, error: 'Pesan tidak ditemukan' });
-  res.json({ ok: true });
+app.patch('/api/admin/messages/:id/read', requireAdmin, async (req, res) => {
+  try {
+    if (!(await markMessageRead(req.params.id))) return res.status(404).json({ ok: false, error: 'Pesan tidak ditemukan' });
+    res.json({ ok: true });
+  } catch (err) {
+    fail(res, err);
+  }
 });
 
-app.delete('/api/admin/messages/:id', requireAdmin, (req, res) => {
-  if (!deleteMessage(req.params.id)) return res.status(404).json({ ok: false, error: 'Pesan tidak ditemukan' });
-  res.json({ ok: true });
+app.delete('/api/admin/messages/:id', requireAdmin, async (req, res) => {
+  try {
+    if (!(await deleteMessage(req.params.id))) return res.status(404).json({ ok: false, error: 'Pesan tidak ditemukan' });
+    res.json({ ok: true });
+  } catch (err) {
+    fail(res, err);
+  }
 });
 
-app.post('/api/admin/projects', requireAdmin, (req, res) => {
+app.post('/api/admin/projects', requireAdmin, async (req, res) => {
   const { title } = req.body ?? {};
   if (!title || typeof title !== 'string' || title.trim().length < 2) {
     return res.status(400).json({ ok: false, error: 'Judul proyek wajib diisi (min. 2 karakter).' });
   }
-  const project = createProject({ ...req.body, title: title.trim() });
-  res.status(201).json({ ok: true, data: project });
+  try {
+    const project = await createProject({ ...req.body, title: title.trim() });
+    res.status(201).json({ ok: true, data: project });
+  } catch (err) {
+    fail(res, err);
+  }
 });
 
-app.put('/api/admin/projects/:id', requireAdmin, (req, res) => {
-  const project = updateProject(req.params.id, req.body ?? {});
-  if (!project) return res.status(404).json({ ok: false, error: 'Proyek tidak ditemukan' });
-  res.json({ ok: true, data: project });
+app.put('/api/admin/projects/:id', requireAdmin, async (req, res) => {
+  try {
+    const project = await updateProject(req.params.id, req.body ?? {});
+    if (!project) return res.status(404).json({ ok: false, error: 'Proyek tidak ditemukan' });
+    res.json({ ok: true, data: project });
+  } catch (err) {
+    fail(res, err);
+  }
 });
 
-app.delete('/api/admin/projects/:id', requireAdmin, (req, res) => {
-  if (!deleteProject(req.params.id)) return res.status(404).json({ ok: false, error: 'Proyek tidak ditemukan' });
-  res.json({ ok: true });
+app.delete('/api/admin/projects/:id', requireAdmin, async (req, res) => {
+  try {
+    if (!(await deleteProject(req.params.id))) return res.status(404).json({ ok: false, error: 'Proyek tidak ditemukan' });
+    res.json({ ok: true });
+  } catch (err) {
+    fail(res, err);
+  }
 });
 
-// ============ STATIC (production) ============
+// ============ STATIC (production lokal) ============
 const clientDist = resolve(__dirname, '../client/dist');
 if (existsSync(clientDist)) {
   app.use(express.static(clientDist));
@@ -200,9 +242,14 @@ app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
   res.status(500).json({ ok: false, error: 'Terjadi kesalahan di server.' });
 });
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`✅ API server berjalan di http://localhost:${PORT}`);
-  console.log(`   Admin password: ${ADMIN_PASSWORD === 'admin123' ? 'admin123 (DEFAULT — ganti via env!)' : '(dari env) ✓'}`);
-  console.log(`   CORS origin   : ${allowedOrigins.length ? allowedOrigins.join(', ') : '(semua — set CORS_ORIGIN di produksi!)'}`);
-  if (existsSync(clientDist)) console.log(`   Menyajikan frontend dari ${clientDist}`);
-});
+// ============ LISTEN (lokal saja) / EXPORT (Vercel) ============
+if (!process.env.VERCEL) {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`✅ API server berjalan di http://localhost:${PORT}`);
+    console.log(`   Admin password: ${ADMIN_PASSWORD === 'admin123' ? 'admin123 (DEFAULT — ganti via env!)' : '(dari env) ✓'}`);
+    console.log(`   CORS origin   : ${allowedOrigins.length ? allowedOrigins.join(', ') : '(semua — set CORS_ORIGIN di produksi!)'}`);
+    if (existsSync(clientDist)) console.log(`   Menyajikan frontend dari ${clientDist}`);
+  });
+}
+
+export default app;

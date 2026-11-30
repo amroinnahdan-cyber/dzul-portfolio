@@ -1,7 +1,7 @@
 {
   "name": "portfolio-server",
   "version": "1.0.0",
-  "description": "Backend API portofolio — Express + SQLite",
+  "description": "Backend API portofolio — Express + Turso (libSQL)",
   "type": "module",
   "main": "index.js",
   "scripts": {
@@ -9,7 +9,7 @@
     "start": "node index.js"
   },
   "dependencies": {
-    "better-sqlite3": "^12.11.1",
+    "@libsql/client": "^0.18.0",
     "cors": "^2.8.5",
     "express": "^4.21.2"
   }

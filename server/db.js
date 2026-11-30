@@ -1,43 +1,58 @@
 /**
- * db.js — Lapisan database (SQLite via better-sqlite3)
+ * db.js — Lapisan database (libSQL / Turso, kompatibel SQLite)
  *
- * File database tersimpan di server/data/portfolio.db (dibuat otomatis,
- * berisi seed 6 proyek awal).
+ * - Ada TURSO_DATABASE_URL  → database cloud Turso (produksi / Vercel)
+ * - Tanpa itu               → file lokal server/data/portfolio.db (dev)
+ *
+ * Di Vercel dipakai @libsql/client/web (protokol HTTP, kompatibel
+ * serverless), di Node lokal dipakai @libsql/client biasa.
  */
-import Database from 'better-sqlite3';
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-mkdirSync(join(__dirname, 'data'), { recursive: true });
+const isVercel = Boolean(process.env.VERCEL);
+const { createClient } = await import(isVercel ? '@libsql/client/web' : '@libsql/client');
 
-const db = new Database(join(__dirname, 'data', 'portfolio.db'));
-db.pragma('journal_mode = WAL');
+let client;
+if (process.env.TURSO_DATABASE_URL) {
+  client = createClient({
+    url: process.env.TURSO_DATABASE_URL,
+    authToken: process.env.TURSO_AUTH_TOKEN,
+  });
+} else if (isVercel) {
+  throw new Error('TURSO_DATABASE_URL belum diset di Vercel');
+} else {
+  mkdirSync(join(__dirname, 'data'), { recursive: true });
+  client = createClient({ url: `file:${join(__dirname, 'data', 'portfolio.db')}` });
+}
 
 // ============ SKEMA ============
-db.exec(`
-  CREATE TABLE IF NOT EXISTS projects (
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    title       TEXT NOT NULL,
-    category    TEXT NOT NULL DEFAULT '',
-    description TEXT NOT NULL DEFAULT '',
-    year        TEXT NOT NULL DEFAULT '',
-    tags        TEXT NOT NULL DEFAULT '[]',   -- JSON string
-    repo_url    TEXT NOT NULL DEFAULT '',
-    demo_url    TEXT NOT NULL DEFAULT '',
-    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
-  );
-
-  CREATE TABLE IF NOT EXISTS messages (
-    id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    name       TEXT NOT NULL,
-    email      TEXT NOT NULL,
-    message    TEXT NOT NULL,
-    read       INTEGER NOT NULL DEFAULT 0,     -- 0 = belum dibaca, 1 = sudah
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-  );
-`);
+await client.batch(
+  [
+    `CREATE TABLE IF NOT EXISTS projects (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      title       TEXT NOT NULL,
+      category    TEXT NOT NULL DEFAULT '',
+      description TEXT NOT NULL DEFAULT '',
+      year        TEXT NOT NULL DEFAULT '',
+      tags        TEXT NOT NULL DEFAULT '[]',
+      repo_url    TEXT NOT NULL DEFAULT '',
+      demo_url    TEXT NOT NULL DEFAULT '',
+      created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    )`,
+    `CREATE TABLE IF NOT EXISTS messages (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      name       TEXT NOT NULL,
+      email      TEXT NOT NULL,
+      message    TEXT NOT NULL,
+      read       INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`,
+  ],
+  'write'
+);
 
 // ============ SEED: proyek awal ============
 const seedProjects = [
@@ -91,82 +106,105 @@ const seedProjects = [
   },
 ];
 
-const count = db.prepare('SELECT COUNT(*) AS n FROM projects').get().n;
-if (count === 0) {
-  const insert = db.prepare(
-    'INSERT INTO projects (title, category, description, year, tags) VALUES (?, ?, ?, ?, ?)'
+const countRes = await client.execute('SELECT COUNT(*) AS n FROM projects');
+if (Number(countRes.rows[0]?.[0]) === 0) {
+  await client.batch(
+    seedProjects.map((p) => ({
+      sql: 'INSERT INTO projects (title, category, description, year, tags) VALUES (?, ?, ?, ?, ?)',
+      args: [p.title, p.category, p.description, p.year, JSON.stringify(p.tags)],
+    })),
+    'write'
   );
-  for (const p of seedProjects) {
-    insert.run(p.title, p.category, p.description, p.year, JSON.stringify(p.tags));
-  }
   console.log('[db] Seed 6 proyek awal ✓');
 }
 
 // ============ HELPERS ============
-function rowToProject(row) {
-  return { ...row, tags: JSON.parse(row.tags || '[]') };
+function toObj(res, row) {
+  const o = {};
+  res.columns.forEach((c, i) => {
+    o[c] = row[i];
+  });
+  return o;
+}
+function rowToProject(res, row) {
+  const o = toObj(res, row);
+  return { ...o, tags: JSON.parse(o.tags || '[]') };
 }
 
-export function getProjects() {
-  return db.prepare('SELECT * FROM projects ORDER BY id ASC').all().map(rowToProject);
+export async function getProjects() {
+  const res = await client.execute('SELECT * FROM projects ORDER BY id ASC');
+  return res.rows.map((r) => rowToProject(res, r));
 }
 
-export function getProject(id) {
-  const row = db.prepare('SELECT * FROM projects WHERE id = ?').get(id);
-  return row ? rowToProject(row) : null;
+export async function getProject(id) {
+  const res = await client.execute({ sql: 'SELECT * FROM projects WHERE id = ?', args: [id] });
+  return res.rows.length ? rowToProject(res, res.rows[0]) : null;
 }
 
-export function createProject({ title, category, description, year, tags, repo_url, demo_url }) {
-  const info = db
-    .prepare(
-      'INSERT INTO projects (title, category, description, year, tags, repo_url, demo_url) VALUES (?, ?, ?, ?, ?, ?, ?)'
-    )
-    .run(title, category ?? '', description ?? '', year ?? '', JSON.stringify(tags ?? []), repo_url ?? '', demo_url ?? '');
-  return getProject(info.lastInsertRowid);
+export async function createProject({ title, category, description, year, tags, repo_url, demo_url }) {
+  const res = await client.execute({
+    sql: 'INSERT INTO projects (title, category, description, year, tags, repo_url, demo_url) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    args: [title, category ?? '', description ?? '', year ?? '', JSON.stringify(tags ?? []), repo_url ?? '', demo_url ?? ''],
+  });
+  return getProject(res.lastInsertRowid);
 }
 
-export function updateProject(id, data) {
-  const existing = getProject(id);
+export async function updateProject(id, data) {
+  const existing = await getProject(id);
   if (!existing) return null;
   const d = data ?? {};
-  db.prepare(
-    'UPDATE projects SET title = ?, category = ?, description = ?, year = ?, tags = ?, repo_url = ?, demo_url = ? WHERE id = ?'
-  ).run(
-    d.title ?? existing.title,
-    d.category ?? existing.category,
-    d.description ?? existing.description,
-    d.year ?? existing.year,
-    JSON.stringify(d.tags ?? existing.tags),
-    d.repo_url ?? existing.repo_url,
-    d.demo_url ?? existing.demo_url,
-    id
-  );
+  await client.execute({
+    sql: 'UPDATE projects SET title = ?, category = ?, description = ?, year = ?, tags = ?, repo_url = ?, demo_url = ? WHERE id = ?',
+    args: [
+      d.title ?? existing.title,
+      d.category ?? existing.category,
+      d.description ?? existing.description,
+      d.year ?? existing.year,
+      JSON.stringify(d.tags ?? existing.tags),
+      d.repo_url ?? existing.repo_url,
+      d.demo_url ?? existing.demo_url,
+      id,
+    ],
+  });
   return getProject(id);
 }
 
-export function deleteProject(id) {
-  return db.prepare('DELETE FROM projects WHERE id = ?').run(id).changes > 0;
+export async function deleteProject(id) {
+  const res = await client.execute({ sql: 'DELETE FROM projects WHERE id = ?', args: [id] });
+  return res.rowsAffected > 0;
 }
 
-export function addMessage({ name, email, message }) {
-  const info = db
-    .prepare('INSERT INTO messages (name, email, message) VALUES (?, ?, ?)')
-    .run(name, email, message);
-  return db.prepare('SELECT * FROM messages WHERE id = ?').get(info.lastInsertRowid);
+export async function addMessage({ name, email, message }) {
+  const res = await client.execute({
+    sql: 'INSERT INTO messages (name, email, message) VALUES (?, ?, ?)',
+    args: [name, email, message],
+  });
+  const r = await client.execute({
+    sql: 'SELECT * FROM messages WHERE id = ?',
+    args: [res.lastInsertRowid],
+  });
+  return toObj(r, r.rows[0]);
 }
 
-export function getMessages() {
-  return db.prepare('SELECT * FROM messages ORDER BY read ASC, id DESC').all();
+export async function getMessages() {
+  const res = await client.execute('SELECT * FROM messages ORDER BY read ASC, id DESC');
+  return res.rows.map((r) => toObj(res, r));
 }
 
-export function markMessageRead(id) {
-  return db.prepare('UPDATE messages SET read = 1 WHERE id = ?').run(id).changes > 0;
+export async function markMessageRead(id) {
+  const res = await client.execute({
+    sql: 'UPDATE messages SET read = 1 WHERE id = ?',
+    args: [id],
+  });
+  return res.rowsAffected > 0;
 }
 
-export function deleteMessage(id) {
-  return db.prepare('DELETE FROM messages WHERE id = ?').run(id).changes > 0;
+export async function deleteMessage(id) {
+  const res = await client.execute({ sql: 'DELETE FROM messages WHERE id = ?', args: [id] });
+  return res.rowsAffected > 0;
 }
 
-export function unreadCount() {
-  return db.prepare('SELECT COUNT(*) AS n FROM messages WHERE read = 0').get().n;
+export async function unreadCount() {
+  const res = await client.execute('SELECT COUNT(*) AS n FROM messages WHERE read = 0');
+  return Number(res.rows[0]?.[0] ?? 0);
 }
