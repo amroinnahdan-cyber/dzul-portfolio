@@ -106,17 +106,17 @@ const seedProjects = [
   },
 ];
 
+// Idempotent per judul: aman untuk cold-start serverless yang bersamaan.
+await client.batch(
+  seedProjects.map((p) => ({
+    sql: `INSERT INTO projects (title, category, description, year, tags)
+          SELECT ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM projects WHERE title = ?)`,
+    args: [p.title, p.category, p.description, p.year, JSON.stringify(p.tags), p.title],
+  })),
+  'write'
+);
 const countRes = await client.execute('SELECT COUNT(*) AS n FROM projects');
-if (Number(countRes.rows[0]?.[0]) === 0) {
-  await client.batch(
-    seedProjects.map((p) => ({
-      sql: 'INSERT INTO projects (title, category, description, year, tags) VALUES (?, ?, ?, ?, ?)',
-      args: [p.title, p.category, p.description, p.year, JSON.stringify(p.tags)],
-    })),
-    'write'
-  );
-  console.log('[db] Seed 6 proyek awal ✓');
-}
+console.log(`[db] Proyek di database: ${Number(countRes.rows[0]?.[0] ?? 0)}`);
 
 // ============ HELPERS ============
 function toObj(res, row) {
